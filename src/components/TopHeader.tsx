@@ -1,4 +1,4 @@
-import { Download, Grid3x3, RotateCcw } from 'lucide-react'
+import { Download, Grid3x3, HelpCircle, RotateCcw } from 'lucide-react'
 import type { ShadingMode } from '../types/comparator'
 import { MintLogoMark, MintWordmark } from './MintLogo'
 
@@ -9,6 +9,7 @@ interface TopHeaderProps {
   onWireframeToggle: () => void
   onLoadDemoPair: () => void
   onExportCard: () => void
+  onOpenGuide: () => void
   exporting: boolean
 }
 
@@ -25,6 +26,7 @@ export function TopHeader({
   onWireframeToggle,
   onLoadDemoPair,
   onExportCard,
+  onOpenGuide,
   exporting,
 }: TopHeaderProps) {
   return (
@@ -91,8 +93,18 @@ export function TopHeader({
         </button>
       </div>
 
-      {/* Right: Load Demo Pair + Export PNG Card (Primary white pill) */}
+      {/* Right: Guide button + Load Demo Pair + Export PNG Card (Primary white pill) */}
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenGuide}
+          aria-label="Open quick guide"
+          title="What you can do in GLB Diff"
+          className="inline-grid size-8 cursor-pointer place-items-center rounded-full border border-line-control bg-control text-muted transition-colors hover:border-line-hover hover:bg-control-hover hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <HelpCircle className="size-3.5" strokeWidth={1.6} />
+        </button>
+
         <button
           type="button"
           onClick={onLoadDemoPair}

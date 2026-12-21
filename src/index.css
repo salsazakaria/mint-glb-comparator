@@ -247,6 +247,30 @@ h3 {
     inset: 10px;
     opacity: 1;
   }
+
+  .mint-modal-backdrop {
+    background: rgb(0 0 0 / 0.74);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: mint-modal-fade 200ms ease-out;
+  }
+
+  .mint-modal-card {
+    animation: mint-modal-in 260ms var(--ease-out);
+  }
+
+  @keyframes mint-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+
+  @keyframes mint-modal-fade {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -256,5 +280,9 @@ h3 {
   }
   .corner-frame::after {
     transition: opacity 120ms linear;
+  }
+  .mint-modal-backdrop,
+  .mint-modal-card {
+    animation: none;
   }
 }

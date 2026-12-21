@@ -1,5 +1,5 @@
 export function MintLogoMark({ size = 28 }: { size?: number }) {
-  const radius = size >= 36 ? 9 : 6
+  const radius = size >= 44 ? 12 : size >= 36 ? 9 : 6
   const glyphWidth = Math.round(size * 0.48)
   return (
     <span

@@ -3,6 +3,7 @@ import { MetricDiffBar } from './components/MetricDiffBar'
 import { SplitViewport } from './components/SplitViewport'
 import { ToastStack } from './components/Toast'
 import { TopHeader } from './components/TopHeader'
+import { WelcomeModal } from './components/WelcomeModal'
 import { SplitViewportEngine } from './engine/SplitViewportEngine'
 import type {
   ScaleMode,
@@ -29,6 +30,16 @@ const INITIAL_SLOT_B: SlotState = {
   loading: false,
 }
 
+const WELCOME_STORAGE_KEY = 'mint_glb_diff_welcome_seen'
+
+function shouldShowWelcomeOnVisit(): boolean {
+  try {
+    return window.localStorage.getItem(WELCOME_STORAGE_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
 export function App() {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -43,8 +54,18 @@ export function App() {
   const [gridVisible, setGridVisible] = useState(true)
   const [autoRotate, setAutoRotate] = useState(false)
   const [metricsCollapsed, setMetricsCollapsed] = useState(false)
+  const [welcomeOpen, setWelcomeOpen] = useState<boolean>(shouldShowWelcomeOnVisit)
   const [exporting, setExporting] = useState(false)
   const [toasts, setToasts] = useState<ToastMessage[]>([])
+
+  const handleCloseWelcome = useCallback(() => {
+    setWelcomeOpen(false)
+    try {
+      window.localStorage.setItem(WELCOME_STORAGE_KEY, '1')
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }, [])
 
   const pushToast = useCallback(
     (kind: ToastMessage['kind'], title: string, detail?: string) => {
@@ -130,6 +151,7 @@ export function App() {
   // Keyboard shortcuts for rapid topology inspection
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (welcomeOpen) return
       const target = e.target as HTMLElement | null
       if (
         target &&
@@ -152,7 +174,7 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [welcomeOpen])
 
   const handleLoadDemoPair = useCallback(() => {
     const engine = engineRef.current
@@ -260,6 +282,7 @@ export function App() {
         onWireframeToggle={() => setWireframeEnabled((v) => !v)}
         onLoadDemoPair={handleLoadDemoPair}
         onExportCard={handleExportCard}
+        onOpenGuide={() => setWelcomeOpen(true)}
         exporting={exporting}
       />
 
@@ -287,6 +310,7 @@ export function App() {
       />
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      <WelcomeModal open={welcomeOpen} onClose={handleCloseWelcome} />
     </div>
   )
 }

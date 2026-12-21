@@ -120,11 +120,31 @@ async function runQA() {
       pageErrors.push(err.message)
     })
 
-    // 1. Cold load
+    // 0. Cold load & Welcome modal
     await page.goto(BASE_URL, { waitUntil: 'networkidle' })
     await waitFrames(page, 10)
     const hasDebugHook = await page.evaluate(() => Boolean(window.__glbDiffDebug))
     assert(hasDebugHook, 'window.__glbDiffDebug must be defined in DEV mode')
+
+    // Welcome modal should appear automatically on first visit
+    const welcomeDialog = page.getByRole('dialog')
+    await welcomeDialog.waitFor({ state: 'visible', timeout: 3000 })
+    await page.screenshot({ path: path.join(OUT_DIR, '00-welcome-modal.png') })
+    await page.getByRole('button', { name: 'Start inspecting' }).click()
+    await welcomeDialog.waitFor({ state: 'hidden', timeout: 3000 })
+
+    // Verify help button can reopen the guide and Escape dismisses it
+    await page.getByRole('button', { name: 'Open quick guide' }).click()
+    await welcomeDialog.waitFor({ state: 'visible', timeout: 3000 })
+    await page.keyboard.press('Escape')
+    await welcomeDialog.waitFor({ state: 'hidden', timeout: 3000 })
+    record(
+      'Welcome modal display, dismiss & reopen',
+      'PASS',
+      'Visible on first visit, dismissed via Start inspecting, reopened via ? guide button and closed via Escape'
+    )
+
+    // 1. Cold load split-screen canvas verification
 
     const coldHalves = await analyzeCanvasHalves(page)
     assert(coldHalves.left.std > 5 && coldHalves.left.nonBgRatio > 0.03, `Left pane looks blank: ${JSON.stringify(coldHalves.left)}`)
