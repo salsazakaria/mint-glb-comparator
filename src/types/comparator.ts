@@ -35,3 +35,40 @@ export interface ToastMessage {
   title: string
   detail?: string
 }
+
+export interface DebugCameraInfo {
+  position: [number, number, number]
+  target: [number, number, number]
+  aspect: number
+  near: number
+  far: number
+}
+
+export interface DebugSlotModelInfo {
+  minY: number
+  sizeMeters: DimensionsMeters
+  scale: number
+  triangleCount: number
+  meshCount: number
+  materialCount: number
+}
+
+export interface GlbDiffDebugAPI {
+  getCamera: () => DebugCameraInfo
+  setCamera: (
+    pos: [number, number, number],
+    target: [number, number, number]
+  ) => void
+  getModelInfo: () => {
+    A: DebugSlotModelInfo | null
+    B: DebugSlotModelInfo | null
+  }
+  getMemory: () => { geometries: number; textures: number }
+  getOriginalMaterialsRestored: () => boolean
+}
+
+declare global {
+  interface Window {
+    __glbDiffDebug?: GlbDiffDebugAPI
+  }
+}

@@ -47,14 +47,6 @@ export function TopHeader({
         <h1 className="truncate text-[14px] font-normal tracking-[-0.02em] text-white">
           GLB Diff
         </h1>
-
-        <span className="hidden items-center gap-2 rounded-full border border-line-control bg-raised px-2.5 py-1 font-mono text-[11px] leading-none tracking-[0.04em] text-light lg:inline-flex">
-          <span
-            className="dot-live inline-block size-1.5 shrink-0 rounded-full bg-mint text-mint"
-            aria-hidden="true"
-          />
-          100% Client-Side
-        </span>
       </div>
 
       {/* Center: Shading Mode segmented control + Wireframe Overlay toggle */}

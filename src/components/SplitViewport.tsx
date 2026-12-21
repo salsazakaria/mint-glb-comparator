@@ -326,12 +326,12 @@ export function SplitViewport({
 
       {/* Floating Bottom-Center Studio Toolbar */}
       <div
-        className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full glass-pill px-2 py-1.5"
+        className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-full glass-pill px-2 py-1.5"
         onPointerDown={(e) => e.stopPropagation()}
       >
         {/* Scale Mode segmented toggle */}
         <div
-          className="inline-flex items-center rounded-full border border-line bg-ink p-0.5"
+          className="inline-flex shrink-0 items-center rounded-full border border-line bg-ink p-0.5"
           role="radiogroup"
           aria-label="Scale alignment mode"
         >
@@ -341,13 +341,13 @@ export function SplitViewport({
             aria-checked={scaleMode === 'true'}
             onClick={() => onScaleModeChange('true')}
             title="Preserves real-world meter dimensions"
-            className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors ${
+            className={`inline-flex h-6 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium transition-colors ${
               scaleMode === 'true'
                 ? 'bg-[#262626] text-white shadow-[inset_0_0_0_1px_#333333]'
                 : 'text-muted hover:text-white'
             }`}
           >
-            <Ruler className="size-3" strokeWidth={1.6} />
+            <Ruler className="size-3 shrink-0" strokeWidth={1.6} />
             <span>True Scale (1:1)</span>
           </button>
           <button
@@ -356,7 +356,7 @@ export function SplitViewport({
             aria-checked={scaleMode === 'normalized'}
             onClick={() => onScaleModeChange('normalized')}
             title="Scales both models to 1.0m largest dimension for geometry comparison"
-            className={`inline-flex h-6 cursor-pointer items-center rounded-full px-2.5 text-[11px] font-medium transition-colors ${
+            className={`inline-flex h-6 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium transition-colors ${
               scaleMode === 'normalized'
                 ? 'bg-[#262626] text-white shadow-[inset_0_0_0_1px_#333333]'
                 : 'text-muted hover:text-white'
@@ -366,7 +366,7 @@ export function SplitViewport({
           </button>
         </div>
 
-        <span className="h-4 w-px bg-line-control" aria-hidden="true" />
+        <span className="h-4 w-px shrink-0 bg-line-control" aria-hidden="true" />
 
         {/* Grid (1m) Toggle */}
         <button
@@ -374,13 +374,13 @@ export function SplitViewport({
           aria-pressed={gridVisible}
           onClick={onGridToggle}
           title="Toggle 1m reference floor grid (G)"
-          className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+          className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
             gridVisible
               ? 'bg-[#262626] text-white shadow-[inset_0_0_0_1px_#333333]'
               : 'text-muted hover:bg-control-hover hover:text-white'
           }`}
         >
-          <Grid2x2 className="size-3.5" strokeWidth={1.6} />
+          <Grid2x2 className="size-3.5 shrink-0" strokeWidth={1.6} />
           <span className="hidden sm:inline">Grid (1m)</span>
         </button>
 
@@ -390,14 +390,14 @@ export function SplitViewport({
           aria-pressed={autoRotate}
           onClick={onAutoRotateToggle}
           title="Toggle synchronized turntable auto-rotate"
-          className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+          className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
             autoRotate
               ? 'bg-[#262626] text-white shadow-[inset_0_0_0_1px_#333333]'
               : 'text-muted hover:bg-control-hover hover:text-white'
           }`}
         >
           <RefreshCw
-            className={`size-3.5 ${autoRotate ? 'animate-spin' : ''}`}
+            className={`size-3.5 shrink-0 ${autoRotate ? 'animate-spin' : ''}`}
             style={autoRotate ? { animationDuration: '5s' } : undefined}
             strokeWidth={1.6}
           />
@@ -409,9 +409,9 @@ export function SplitViewport({
           type="button"
           onClick={onResetCamera}
           title="Reset camera framing (R)"
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-muted transition-colors hover:bg-control-hover hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium text-muted transition-colors hover:bg-control-hover hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          <RotateCcw className="size-3.5" strokeWidth={1.6} />
+          <RotateCcw className="size-3.5 shrink-0" strokeWidth={1.6} />
           <span className="hidden sm:inline">Reset</span>
         </button>
       </div>

@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import type { ModelStats, SlotState } from '../types/comparator'
+import type { SlotState } from '../types/comparator'
+import { dimensionDelta, ratioBadge } from '../engine/metricDiff'
 import { formatBytes, formatDimensions, formatNumber } from '../engine/modelUtils'
 
 interface MetricDiffBarProps {
@@ -7,53 +8,6 @@ interface MetricDiffBarProps {
   slotB: SlotState
   collapsed: boolean
   onToggleCollapse: () => void
-}
-
-function ratioBadge(a: number, b: number, lowerIsBetter: boolean): {
-  winner: 'A' | 'B' | 'tie'
-  text: string
-} {
-  if (a === b) return { winner: 'tie', text: 'Equal' }
-  const minVal = Math.min(a, b)
-  const maxVal = Math.max(a, b)
-  const winner: 'A' | 'B' = lowerIsBetter ? (a < b ? 'A' : 'B') : a > b ? 'A' : 'B'
-
-  if (minVal === 0) {
-    return { winner, text: `${winner} +${formatNumber(maxVal)}` }
-  }
-
-  const ratio = maxVal / minVal
-  if (ratio >= 1.5) {
-    return {
-      winner,
-      text: lowerIsBetter
-        ? `${winner} · ${ratio.toFixed(1)}× lighter`
-        : `${winner} · ${ratio.toFixed(1)}× more`,
-    }
-  }
-  const pct = Math.round(((maxVal - minVal) / maxVal) * 100)
-  return {
-    winner,
-    text: lowerIsBetter ? `${winner} −${pct}%` : `${winner} +${pct}%`,
-  }
-}
-
-function dimensionDelta(a: ModelStats, b: ModelStats): string {
-  const maxA = Math.max(
-    a.dimensionsMeters.width,
-    a.dimensionsMeters.height,
-    a.dimensionsMeters.depth,
-    1e-4
-  )
-  const maxB = Math.max(
-    b.dimensionsMeters.width,
-    b.dimensionsMeters.height,
-    b.dimensionsMeters.depth,
-    1e-4
-  )
-  const ratio = Math.max(maxA, maxB) / Math.min(maxA, maxB)
-  if (ratio < 1.03) return 'Matched scale'
-  return `${ratio.toFixed(2)}× scale diff`
 }
 
 interface MetricCellProps {
@@ -72,19 +26,19 @@ function MetricCell({
   delta,
 }: MetricCellProps) {
   return (
-    <div className="flex min-w-0 flex-col justify-between bg-ink px-3.5 py-2.5 transition-colors hover:bg-panel">
+    <div className="flex min-w-0 flex-col justify-between bg-ink px-3 py-2.5 transition-colors hover:bg-panel xl:px-3.5">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
           {label}
         </span>
         {delta && (
-          <span className="shrink-0 rounded-full border border-line-strong bg-raised px-2 py-0.5 font-mono text-[10px] leading-none text-light">
+          <span className="hidden shrink-0 rounded-full border border-line-strong bg-raised px-2 py-0.5 font-mono text-[10px] leading-none text-light xl:inline-block">
             {delta}
           </span>
         )}
       </div>
 
-      <div className="mt-1.5 grid grid-cols-2 gap-2">
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5 xl:gap-2">
         {/* Value A */}
         <div
           className={`relative min-w-0 pl-2 ${
@@ -93,7 +47,7 @@ function MetricCell({
         >
           <div className="font-mono text-[10px] leading-tight text-dim">A</div>
           <div
-            className={`truncate font-mono text-[12px] leading-snug ${
+            className={`truncate font-mono text-[11px] leading-snug xl:text-[12px] ${
               winner === 'A' ? 'font-medium text-white' : 'text-light'
             }`}
             title={valueA}
@@ -110,7 +64,7 @@ function MetricCell({
         >
           <div className="font-mono text-[10px] leading-tight text-dim">B</div>
           <div
-            className={`truncate font-mono text-[12px] leading-snug ${
+            className={`truncate font-mono text-[11px] leading-snug xl:text-[12px] ${
               winner === 'B' ? 'font-medium text-white' : 'text-light'
             }`}
             title={valueB}
@@ -190,7 +144,7 @@ export function MetricDiffBar({
 
       {/* Expanded 5-Column Mint Hairline Metric Grid */}
       {!collapsed && (
-        <div className="grid grid-cols-2 gap-px bg-line md:grid-cols-[1fr_0.9fr_0.75fr_1.75fr_0.85fr]">
+        <div className="grid grid-cols-2 gap-px bg-line md:grid-cols-[0.95fr_0.95fr_0.75fr_2.05fr_0.95fr]">
           <MetricCell
             label="Triangles"
             valueA={a ? formatNumber(a.triangleCount) : '—'}

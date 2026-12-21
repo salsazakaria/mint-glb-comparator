@@ -2,16 +2,30 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import type { ModelStats, ScaleMode, ShadingMode, SlotId } from '../types/comparator'
+import type {
+  DebugCameraInfo,
+  DebugSlotModelInfo,
+  ModelStats,
+  ScaleMode,
+  ShadingMode,
+  SlotId,
+} from '../types/comparator'
 import { buildCleanSciFiCrate, buildMeltedBlobCrate } from './demoModels'
 import {
   WIREFRAME_OVERLAY_FLAG,
   alignModelToFloor,
   computeModelStats,
+  computeScaleFactor,
   disposeObject3D,
   estimateGeometryBinaryBytes,
   isWireframeOverlay,
 } from './modelUtils'
+
+interface PolygonOffsetBackup {
+  polygonOffset: boolean
+  polygonOffsetFactor: number
+  polygonOffsetUnits: number
+}
 
 interface SlotRuntime {
   scene: THREE.Scene
@@ -20,6 +34,7 @@ interface SlotRuntime {
   root: THREE.Object3D | null
   maxDim: number
   dimensions: { width: number; height: number; depth: number }
+  stats: ModelStats | null
 }
 
 export class SplitViewportEngine {
@@ -35,6 +50,7 @@ export class SplitViewportEngine {
 
   private slots: Record<SlotId, SlotRuntime>
   private originalMaterials = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>()
+  private polygonOffsetBackups = new WeakMap<THREE.Material, PolygonOffsetBackup>()
   private clayMaterial: THREE.MeshStandardMaterial
   private normalsMaterial: THREE.MeshNormalMaterial
   private wireframeDarkMaterial: THREE.MeshBasicMaterial
@@ -73,7 +89,9 @@ export class SplitViewportEngine {
     this.envRenderTarget = this.pmremGenerator.fromScene(roomEnv, 0.04)
     roomEnv.dispose()
 
-    // Shared materials
+    // Shared materials — note: WebGL applies glPolygonOffset ONLY to filled polygons
+    // (GL_POLYGON_OFFSET_FILL), not lines. Pushing filled faces slightly back when
+    // wireframe overlay is enabled eliminates z-fighting cleanly on all GPUs.
     this.clayMaterial = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#d4d4d8'),
       roughness: 0.65,
@@ -86,23 +104,17 @@ export class SplitViewportEngine {
       color: new THREE.Color('#090909'),
       wireframe: true,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.42,
       depthTest: true,
       depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
     })
     this.wireframeLightMaterial = new THREE.MeshBasicMaterial({
       color: new THREE.Color('#ffffff'),
       wireframe: true,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.28,
       depthTest: true,
       depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
     })
     this.sharedMaterials = new Set<THREE.Material>([
       this.clayMaterial,
@@ -184,6 +196,7 @@ export class SplitViewportEngine {
       root: null,
       maxDim: 1,
       dimensions: { width: 0, height: 0, depth: 0 },
+      stats: null,
     }
   }
 
@@ -270,6 +283,7 @@ export class SplitViewportEngine {
       isDemo,
       this.originalMaterials
     )
+    slot.stats = stats
 
     return stats
   }
@@ -336,13 +350,40 @@ export class SplitViewportEngine {
 
   private applyScaleModeToSlot(slot: SlotRuntime): void {
     if (!slot.root) return
-    if (this.scaleMode === 'normalized') {
-      const factor = 1.0 / Math.max(slot.maxDim, 1e-4)
-      slot.wrapper.scale.setScalar(factor)
-    } else {
-      slot.wrapper.scale.setScalar(1)
-    }
+    const factor = computeScaleFactor(slot.maxDim, this.scaleMode)
+    slot.wrapper.scale.setScalar(factor)
     slot.wrapper.updateMatrixWorld(true)
+  }
+
+  private setSurfacePolygonOffset(
+    matOrArr: THREE.Material | THREE.Material[],
+    enabled: boolean
+  ): void {
+    const list = Array.isArray(matOrArr) ? matOrArr : [matOrArr]
+    for (const mat of list) {
+      if (enabled) {
+        if (!this.polygonOffsetBackups.has(mat)) {
+          this.polygonOffsetBackups.set(mat, {
+            polygonOffset: mat.polygonOffset,
+            polygonOffsetFactor: mat.polygonOffsetFactor,
+            polygonOffsetUnits: mat.polygonOffsetUnits,
+          })
+        }
+        mat.polygonOffset = true
+        mat.polygonOffsetFactor = 1.5
+        mat.polygonOffsetUnits = 2
+        mat.needsUpdate = true
+      } else {
+        const prev = this.polygonOffsetBackups.get(mat)
+        if (prev) {
+          mat.polygonOffset = prev.polygonOffset
+          mat.polygonOffsetFactor = prev.polygonOffsetFactor
+          mat.polygonOffsetUnits = prev.polygonOffsetUnits
+          mat.needsUpdate = true
+          this.polygonOffsetBackups.delete(mat)
+        }
+      }
+    }
   }
 
   private applyShadingToSlot(slot: SlotRuntime): void {
@@ -358,6 +399,9 @@ export class SplitViewportEngine {
         const orig = this.originalMaterials.get(obj)
         if (orig) obj.material = orig
       }
+
+      // Ensure filled surface pushes depth back cleanly whenever wireframe overlay is active
+      this.setSurfacePolygonOffset(obj.material, this.wireframeEnabled)
     })
   }
 
@@ -376,6 +420,9 @@ export class SplitViewportEngine {
     })
 
     for (const mesh of sourceMeshes) {
+      // Push filled triangles slightly back in depth so GL_LINES wireframe sits cleanly on top
+      this.setSurfacePolygonOffset(mesh.material, this.wireframeEnabled)
+
       let overlay = mesh.children.find((c) => isWireframeOverlay(c)) as
         | THREE.Mesh
         | undefined
@@ -443,12 +490,14 @@ export class SplitViewportEngine {
    * at a crisp 3/4 studio angle.
    */
   public frameCamera(): void {
-    let maxRadius = 0.45
-    let maxHeight = 0.56
+    let maxRadius = 0
+    let maxHeight = 0
+    let hasAny = false
 
     for (const id of ['A', 'B'] as const) {
       const slot = this.slots[id]
       if (!slot.root) continue
+      hasAny = true
 
       const scale = slot.wrapper.scale.x
       const w = slot.dimensions.width * scale
@@ -459,16 +508,28 @@ export class SplitViewportEngine {
       if (h > maxHeight) maxHeight = h
     }
 
+    if (!hasAny) {
+      maxRadius = 0.45
+      maxHeight = 0.56
+    }
+
     const fovRad = THREE.MathUtils.degToRad(this.camera.fov)
     const halfPaneAspect = Math.max(this.camera.aspect, 0.55)
     const hFov = 2 * Math.atan(Math.tan(fovRad / 2) * halfPaneAspect)
     const limitingFov = Math.min(fovRad, hFov)
 
-    const distance = Math.max((maxRadius / Math.sin(limitingFov / 2)) * 1.18, 0.55)
+    const distance = Math.max((maxRadius / Math.sin(limitingFov / 2)) * 1.18, 0.12)
     const targetY = maxHeight * 0.48
 
     const azimuth = THREE.MathUtils.degToRad(34)
     const elevation = THREE.MathUtils.degToRad(22)
+
+    const prevDamping = this.controls.enableDamping
+    const prevAutoRotate = this.controls.autoRotate
+    // Flush any accumulated damping inertia (_sphericalDelta / _panOffset) BEFORE positioning
+    this.controls.enableDamping = false
+    this.controls.autoRotate = false
+    this.controls.update()
 
     const cosEl = Math.cos(elevation)
     this.camera.position.set(
@@ -482,15 +543,109 @@ export class SplitViewportEngine {
     this.camera.updateProjectionMatrix()
 
     this.controls.target.set(0, targetY, 0)
-    this.controls.minDistance = Math.max(maxRadius * 0.6, 0.05)
+    this.controls.minDistance = Math.max(maxRadius * 0.35, 0.02)
     this.controls.maxDistance = Math.max(distance * 8, 25)
     this.controls.update()
+    this.controls.enableDamping = prevDamping
+    this.controls.autoRotate = prevAutoRotate
     this.renderFrame()
   }
 
   public captureCanvasForExport(): HTMLCanvasElement {
     this.renderFrame()
     return this.canvas
+  }
+
+  public getDebugCamera(): DebugCameraInfo {
+    return {
+      position: [
+        this.camera.position.x,
+        this.camera.position.y,
+        this.camera.position.z,
+      ],
+      target: [
+        this.controls.target.x,
+        this.controls.target.y,
+        this.controls.target.z,
+      ],
+      aspect: this.camera.aspect,
+      near: this.camera.near,
+      far: this.camera.far,
+    }
+  }
+
+  public setDebugCamera(
+    pos: [number, number, number],
+    target: [number, number, number]
+  ): void {
+    const prevDamping = this.controls.enableDamping
+    const prevAutoRotate = this.controls.autoRotate
+    this.controls.enableDamping = false
+    this.controls.autoRotate = false
+    this.controls.update()
+    this.camera.position.set(pos[0], pos[1], pos[2])
+    this.controls.target.set(target[0], target[1], target[2])
+    const dist = this.camera.position.distanceTo(this.controls.target)
+    this.camera.near = Math.min(this.camera.near, Math.max(dist / 250, 0.002))
+    this.camera.updateProjectionMatrix()
+    this.controls.update()
+    this.controls.enableDamping = prevDamping
+    this.controls.autoRotate = prevAutoRotate
+    this.renderFrame()
+  }
+
+  public getDebugModelInfo(): {
+    A: DebugSlotModelInfo | null
+    B: DebugSlotModelInfo | null
+  } {
+    const readSlot = (id: SlotId): DebugSlotModelInfo | null => {
+      const slot = this.slots[id]
+      if (!slot.root || !slot.stats) return null
+      slot.wrapper.updateMatrixWorld(true)
+      const box = new THREE.Box3()
+      slot.root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && !isWireframeOverlay(obj)) {
+          box.expandByObject(obj)
+        }
+      })
+      const size = box.getSize(new THREE.Vector3())
+      return {
+        minY: box.min.y,
+        sizeMeters: { width: size.x, height: size.y, depth: size.z },
+        scale: slot.wrapper.scale.x,
+        triangleCount: slot.stats.triangleCount,
+        meshCount: slot.stats.meshCount,
+        materialCount: slot.stats.materialCount,
+      }
+    }
+    return { A: readSlot('A'), B: readSlot('B') }
+  }
+
+  public getDebugMemory(): { geometries: number; textures: number } {
+    return {
+      geometries: this.renderer.info.memory.geometries,
+      textures: this.renderer.info.memory.textures,
+    }
+  }
+
+  public getOriginalMaterialsRestored(): boolean {
+    let checked = 0
+    for (const id of ['A', 'B'] as const) {
+      const slot = this.slots[id]
+      if (!slot.root) continue
+      let ok = true
+      slot.root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && !isWireframeOverlay(obj)) {
+          checked += 1
+          const orig = this.originalMaterials.get(obj)
+          if (!orig || obj.material !== orig) {
+            ok = false
+          }
+        }
+      })
+      if (!ok) return false
+    }
+    return checked > 0
   }
 
   public dispose(): void {

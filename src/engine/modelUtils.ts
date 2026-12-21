@@ -119,6 +119,16 @@ export function alignModelToFloor(root: THREE.Object3D): {
   return { dimensions, maxDim }
 }
 
+export function computeScaleFactor(
+  maxDim: number,
+  scaleMode: 'true' | 'normalized'
+): number {
+  if (scaleMode === 'normalized') {
+    return 1.0 / Math.max(maxDim, 1e-4)
+  }
+  return 1
+}
+
 export function estimateGeometryBinaryBytes(root: THREE.Object3D): number {
   let bytes = 4096 // GLB header + JSON chunk + material definitions overhead
   const seenGeoms = new Set<THREE.BufferGeometry>()

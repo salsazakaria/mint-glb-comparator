@@ -9,6 +9,9 @@ dist-ssr
 # Netlify local state
 .netlify
 
+# Temporary QA screenshot artifacts
+tests/qa-artifacts
+
 # Editor / OS
 .DS_Store
 Thumbs.db

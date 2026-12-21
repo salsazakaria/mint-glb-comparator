@@ -397,7 +397,7 @@ export async function exportComparisonCard({
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   ctx.fillText(
-    '[ 100% CLIENT-SIDE ]   [ SYNCHRONIZED CAMERA ]   [ TOPOLOGY DIFF ]',
+    '[ SYNCHRONIZED CAMERA ]   [ TOPOLOGY DIFF ]',
     28,
     WM_Y + WATERMARK_H / 2
   )

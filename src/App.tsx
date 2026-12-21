@@ -70,6 +70,17 @@ export function App() {
     const engine = new SplitViewportEngine(container, canvas)
     engineRef.current = engine
 
+    if (import.meta.env.DEV) {
+      window.__glbDiffDebug = {
+        getCamera: () => engine.getDebugCamera(),
+        setCamera: (pos, target) => engine.setDebugCamera(pos, target),
+        getModelInfo: () => engine.getDebugModelInfo(),
+        getMemory: () => engine.getDebugMemory(),
+        getOriginalMaterialsRestored: () =>
+          engine.getOriginalMaterialsRestored(),
+      }
+    }
+
     const { statsA, statsB } = engine.loadDemoPair()
     setSlotA({
       id: 'A',
@@ -87,6 +98,9 @@ export function App() {
     })
 
     return () => {
+      if (import.meta.env.DEV) {
+        delete window.__glbDiffDebug
+      }
       engine.dispose()
       engineRef.current = null
     }
