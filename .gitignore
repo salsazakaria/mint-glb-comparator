@@ -1,0 +1,15 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+*.local
+
+# Netlify local state
+.netlify
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.log
