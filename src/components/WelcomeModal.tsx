@@ -1,48 +1,48 @@
 import { useEffect, useRef } from 'react'
-import { X } from 'lucide-react'
+import { ChevronRight, Upload, X } from 'lucide-react'
 import { MintLogoMark } from './MintLogo'
 
 interface WelcomeModalProps {
   open: boolean
   onClose: () => void
+  onUploadFiles: (files: File[]) => void
 }
 
-const CAPABILITIES = [
+const STEPS = [
   {
     num: '01',
-    title: 'Drop two .glb files side by side',
+    title: 'Drop or upload two .glb files',
     description:
-      'Drag models onto the left or right pane to inspect revisions, LODs, or generated meshes with synchronized orbit cameras.',
+      'Inspect your own models locally side by side with synced orbit cameras, or start with the built-in demo pair.',
   },
   {
     num: '02',
-    title: 'Reveal mesh topology instantly',
+    title: 'Reveal topology, scale & parts',
     description:
-      'Switch between PBR, Clay, and Normals shading and layer a clean Wireframe overlay to expose surface artifacts and density.',
+      'Switch between PBR, Clay, Normals, and Wireframe, toggle True Scale (1:1) vs. Normalized Fit, and compare exact mesh stats.',
   },
   {
     num: '03',
-    title: 'Compare real scale and structure',
+    title: 'Export a 1600×900 PNG card',
     description:
-      'Toggle True Scale (1:1 meters) against Normalized Fit, and audit triangles, named parts, materials, dimensions, and file size.',
-  },
-  {
-    num: '04',
-    title: 'Export a 1600×900 comparison card',
-    description:
-      'Rename either model label inline and download a branded PNG card ready for reviews, benchmarks, or posts.',
+      'Rename either model label inline and download a branded side-by-side comparison card in one click.',
   },
 ] as const
 
-export function WelcomeModal({ open, onClose }: WelcomeModalProps) {
+export function WelcomeModal({
+  open,
+  onClose,
+  onUploadFiles,
+}: WelcomeModalProps) {
   const cardRef = useRef<HTMLDivElement | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     if (!open) return
     cardRef.current?.focus({ preventScroll: true })
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter') {
+      if (e.key === 'Escape') {
         e.preventDefault()
         onClose()
       }
@@ -52,6 +52,15 @@ export function WelcomeModal({ open, onClose }: WelcomeModalProps) {
   }, [open, onClose])
 
   if (!open) return null
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length > 0) {
+      onUploadFiles(files)
+      onClose()
+    }
+  }
 
   return (
     <div
@@ -66,76 +75,91 @@ export function WelcomeModal({ open, onClose }: WelcomeModalProps) {
       <div
         ref={cardRef}
         tabIndex={-1}
-        className="mint-modal-card relative w-full max-w-[520px] overflow-hidden rounded-[12px] border border-line-strong bg-panel shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)] outline-none"
+        className="mint-modal-card relative w-full max-w-[440px] rounded-[14px] border border-line-strong bg-panel px-7 pb-7 pt-7 shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.92)] outline-none sm:px-8 sm:pb-8 sm:pt-8"
       >
-        {/* Top Close Button */}
+        {/* Top-right subtle close icon */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close welcome guide"
-          className="absolute right-4 top-4 inline-grid size-8 cursor-pointer place-items-center rounded-full border border-transparent text-muted transition-colors hover:border-line-control hover:bg-control hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="absolute right-5 top-5 inline-grid size-7 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-control hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          <X className="size-4" strokeWidth={1.6} />
+          <X className="size-4" strokeWidth={1.5} />
         </button>
 
-        {/* Header: 48px Mint logo tile + two-tone display title */}
-        <div className="px-6 pb-5 pt-6 sm:px-7 sm:pt-7">
-          <div className="flex items-center gap-3.5">
-            <div className="rounded-[12px] shadow-[0_12px_32px_-12px_rgba(242,65,46,0.7)]">
-              <MintLogoMark size={44} />
-            </div>
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-dim">
-                Mint · GLB Diff Studio
-              </p>
-              <h2
-                id="welcome-modal-title"
-                className="mt-0.5 text-[24px] font-normal leading-[1.2] tracking-[-0.04em] text-white"
-              >
-                Inspect two 3D models.
-                <span className="block text-muted">
-                  Zero uploads, right in your browser.
-                </span>
-              </h2>
-            </div>
-          </div>
+        {/* Top-left 48px Mint logo mark tile */}
+        <div className="inline-block rounded-[12px] shadow-[0_12px_32px_-12px_rgba(242,65,46,0.7)]">
+          <MintLogoMark size={48} />
         </div>
 
-        {/* Hairline 4-step capability list */}
-        <ul className="divide-y divide-line border-y border-line bg-ink">
-          {CAPABILITIES.map((item) => (
-            <li
-              key={item.num}
-              className="flex items-start gap-3.5 px-6 py-3.5 transition-colors hover:bg-raised sm:px-7"
-            >
-              <span className="mt-0.5 shrink-0 font-mono text-[11px] tracking-[0.08em] text-dim">
-                {item.num}
+        {/* Title + concise subtitle */}
+        <h2
+          id="welcome-modal-title"
+          className="mt-6 text-[28px] font-normal leading-[1.15] tracking-[-0.04em] text-white"
+        >
+          GLB Comparator &amp; Diff
+        </h2>
+        <p className="mt-2.5 text-[15px] leading-[1.55] text-muted">
+          Compare two 3D models side by side, reveal mesh topology, and export
+          comparison cards straight from your browser.
+        </p>
+
+        {/* 3 numbered hairline rows */}
+        <ol className="mt-6 divide-y divide-line border-t border-line">
+          {STEPS.map((step) => (
+            <li key={step.num} className="flex items-start gap-4 py-4">
+              <span
+                className="mt-0.5 shrink-0 font-mono text-[12px] leading-5 tracking-[0.04em] text-dim"
+                style={{ fontVariantNumeric: 'slashed-zero tabular-nums' }}
+              >
+                {step.num}
               </span>
               <div className="min-w-0">
-                <p className="text-[14px] font-normal leading-5 text-white">
-                  {item.title}
+                <p className="text-[14px] font-medium leading-5 text-white">
+                  {step.title}
                 </p>
-                <p className="mt-0.5 text-[13px] leading-[1.45] text-muted">
-                  {item.description}
+                <p className="mt-1 text-[13px] leading-[1.5] text-muted">
+                  {step.description}
                 </p>
               </div>
             </li>
           ))}
-        </ul>
+        </ol>
 
-        {/* Footer: keyboard shortcuts meta + single white pill primary CTA */}
-        <div className="flex flex-col gap-3 bg-panel px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-          <p className="font-mono text-[11px] tracking-[0.02em] text-dim">
-            1–3 shading · W wireframe · G grid · R reset
-          </p>
+        {/* Full-width stacked primary & secondary pill buttons */}
+        <div className="mt-5 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-primary h-9 px-5"
+            className="btn btn-primary h-11 w-full text-[14px]"
           >
-            Start inspecting
+            <span>Start inspecting</span>
+            <ChevronRight className="size-4" strokeWidth={2} />
           </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="btn btn-secondary h-11 w-full text-[14px]"
+          >
+            <Upload className="size-4" strokeWidth={1.7} />
+            <span>Upload .GLB</span>
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".glb,.gltf"
+            multiple
+            className="hidden"
+            onChange={handleFileChange}
+          />
         </div>
+
+        {/* Centered subtle keyboard hint */}
+        <p className="mt-5 text-center text-[12px] text-dim">
+          Press Esc to close · reopen anytime from the ? button
+        </p>
       </div>
     </div>
   )

@@ -310,7 +310,14 @@ export function App() {
       />
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
-      <WelcomeModal open={welcomeOpen} onClose={handleCloseWelcome} />
+      <WelcomeModal
+        open={welcomeOpen}
+        onClose={handleCloseWelcome}
+        onUploadFiles={(files) => {
+          if (files[0]) void handleFileDrop('A', files[0])
+          if (files[1]) void handleFileDrop('B', files[1])
+        }}
+      />
     </div>
   )
 }
